@@ -334,15 +334,16 @@ static void get_palette_from_decision_tree(const treeNode* root, uint8_t* pPalet
 
 /* get color index by using the decision tree */
 static uint8_t get_leave_node_index(const treeNode* root, const float* rgb) {
-  if(root->isLeave == 0) { // if there is a split
+  // iterative tree walk (instead of tail recursion) to avoid per-pixel call/stack
+  // overhead in this hot loop; behavior is identical to the previous recursive form.
+  while(root->isLeave == 0) { // while there is a split
     if(rgb[root->cutDim] <= root->mean[root->cutDim]) {
-      return get_leave_node_index(root->child0, rgb);
+      root = root->child0;
     } else {
-      return get_leave_node_index(root->child1, rgb);
+      root = root->child1;
     }
-  } else {
-    return root->colIdx; // return color index of leave node
   }
+  return root->colIdx; // return color index of leave node
 }
 
 /* free memory allocated for the tree */
